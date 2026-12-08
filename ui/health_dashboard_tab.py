@@ -4,6 +4,7 @@ Shows at-a-glance system information when the app opens.
 """
 
 import tkinter as tk
+from utils.remote import remote_wrap, admin_share_path
 from tkinter import ttk
 import threading
 import subprocess
@@ -187,7 +188,7 @@ class HealthDashboardTab:
             """
             
             result = subprocess.run(
-                ["powershell", "-NoProfile", "-Command", ps_script],
+                ["powershell", "-NoProfile", "-Command", remote_wrap(self.app, ps_script)],
                 capture_output=True, text=True, timeout=20
             )
             
@@ -265,7 +266,7 @@ class HealthDashboardTab:
             """
             
             result = subprocess.run(
-                ["powershell", "-NoProfile", "-Command", sec_script],
+                ["powershell", "-NoProfile", "-Command", remote_wrap(self.app, sec_script)],
                 capture_output=True, text=True, timeout=15
             )
             
@@ -302,7 +303,7 @@ class HealthDashboardTab:
         
         # PowerShell version
         try:
-            result = subprocess.run(["powershell", "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()"],
+            result = subprocess.run(["powershell", "-NoProfile", "-Command", remote_wrap(self.app, "$PSVersionTable.PSVersion.ToString()")],
                                    capture_output=True, text=True, timeout=5)
             info['ps_version'] = result.stdout.strip() if result.returncode == 0 else "Unknown"
         except Exception:
@@ -311,8 +312,8 @@ class HealthDashboardTab:
         # .NET versions
         try:
             result = subprocess.run(
-                ["powershell", "-NoProfile", "-Command",
-                 "(Get-ChildItem 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full' -ErrorAction SilentlyContinue).GetValue('Release')"],
+                ["powershell", "-NoProfile", "-Command", remote_wrap(self.app,
+                 "(Get-ChildItem 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full' -ErrorAction SilentlyContinue).GetValue('Release')")],
                 capture_output=True, text=True, timeout=5
             )
             release = int(result.stdout.strip()) if result.returncode == 0 and result.stdout.strip() else 0

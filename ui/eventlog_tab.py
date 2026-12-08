@@ -4,6 +4,7 @@ Curated view of important Windows events for troubleshooting.
 """
 
 import tkinter as tk
+from utils.remote import remote_wrap, admin_share_path
 from tkinter import ttk
 import threading
 import subprocess
@@ -186,7 +187,7 @@ class EventLogTab:
         for query in queries:
             try:
                 result = subprocess.run(
-                    ["powershell", "-NoProfile", "-Command", query['script']],
+                    ["powershell", "-NoProfile", "-Command", remote_wrap(self.app, query['script'])],
                     capture_output=True, text=True, timeout=20
                 )
                 

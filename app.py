@@ -118,6 +118,23 @@ class AppInstaller:
         ttk.Checkbutton(header_frame, text="📋 Log Output", variable=self.log_script_output,
                        style='Dark.TCheckbutton').pack(side=tk.RIGHT, padx=(0, 15))
 
+        # Remote computer selector (row below the title)
+        self.target_computer = None
+        target_frame = ttk.Frame(header_frame, style='DarkBg.TFrame')
+        target_frame.pack(side=tk.BOTTOM, fill=tk.X, before=title, pady=(6, 0))
+        ttk.Label(target_frame, text="Computer Name:", background=self.colors['bg'],
+                  foreground=self.colors.get('fg', '#ffffff')).pack(side=tk.LEFT)
+        self.target_var = tk.StringVar()
+        target_entry = ttk.Entry(target_frame, textvariable=self.target_var, width=28)
+        target_entry.pack(side=tk.LEFT, padx=(5, 5))
+        target_entry.bind('<Return>', lambda e: self._connect_target())
+        self.connect_btn = ttk.Button(target_frame, text="🔗 Connect", command=self._connect_target)
+        self.connect_btn.pack(side=tk.LEFT)
+        ttk.Button(target_frame, text="💻 Local Machine", command=self._reset_target).pack(side=tk.LEFT, padx=(5, 10))
+        self.target_status = ttk.Label(target_frame, text="🟢 Local machine", background=self.colors['bg'],
+                                       foreground='#4ec64b', font=('Segoe UI', 9, 'bold'))
+        self.target_status.pack(side=tk.LEFT)
+
         # Paned window
         self.main_paned = tk.PanedWindow(main_container, orient=tk.VERTICAL,
                                          sashwidth=6, sashrelief=tk.RAISED,
@@ -204,6 +221,53 @@ class AppInstaller:
         # Add to paned window
         self.main_paned.add(notebook_frame, minsize=200, stretch="always")
         self.create_resizable_logs(self.main_paned)
+
+    # ---------------- Remote target ----------------
+    def _connect_target(self):
+        """Ping + WinRM test, then point Dashboard/Event Log/Crashes at the target."""
+        import threading
+        from utils.remote import test_target, LOCAL_NAMES
+        name = self.target_var.get().strip()
+        if name.lower() in LOCAL_NAMES:
+            self._reset_target()
+            return
+        self.connect_btn.config(state='disabled')
+        self.target_status.config(text=f"⏳ Testing {name}...", foreground='#e0c040')
+
+        def worker():
+            ok, msg = test_target(name)
+            self.root.after(0, lambda: self._on_target_result(name, ok, msg))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_target_result(self, name, ok, msg):
+        self.connect_btn.config(state='normal')
+        if ok:
+            self.target_computer = name
+            os.environ['ITTOOLKIT_TARGET'] = name
+            self.target_status.config(text=f"🟢 Connected to {name.upper()}", foreground='#4ec64b')
+            self.log_success(f"Remote target set: {name}")
+            self._refresh_target_tabs()
+        else:
+            self.target_status.config(text=f"🔴 Unreachable: {name}", foreground='#e05050')
+            self.log_error(f"Cannot connect to {name}: {msg}",
+                           hint="Check the name, firewall, and that WinRM is enabled (Enable-PSRemoting).")
+            messagebox.showerror("Connection failed", f"{name}\n\n{msg}")
+
+    def _reset_target(self):
+        self.target_computer = None
+        os.environ.pop('ITTOOLKIT_TARGET', None)
+        self.target_var.set("")
+        self.target_status.config(text="🟢 Local machine", foreground='#4ec64b')
+        self.log("Target reset to local machine")
+        self._refresh_target_tabs()
+
+    def _refresh_target_tabs(self):
+        tab = getattr(self, 'health_tab', None)
+        if tab is not None and hasattr(tab, '_refresh_all'):
+            try:
+                tab._refresh_all()
+            except Exception as e:
+                self.debug_log(f"Dashboard refresh failed: {e}")
 
     def _request_admin(self):
         result = messagebox.askyesno(

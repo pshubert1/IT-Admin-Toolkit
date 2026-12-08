@@ -4,6 +4,7 @@ Reads Windows minidump files and displays crash information in plain English.
 """
 
 import tkinter as tk
+from utils.remote import remote_wrap, admin_share_path
 from tkinter import ttk
 import os
 import struct
@@ -123,8 +124,8 @@ class BSODTab:
         self.crashes = []
         
         # Check minidump directory
-        minidump_dir = r"C:\Windows\Minidump"
-        memory_dmp = r"C:\Windows\MEMORY.DMP"
+        minidump_dir = admin_share_path(self.app, r"C:\Windows\Minidump")
+        memory_dmp = admin_share_path(self.app, r"C:\Windows\MEMORY.DMP")
         
         dumps_found = []
         
@@ -219,7 +220,7 @@ class BSODTab:
             # Query System event log for BugCheck (Event ID 1001 from BugCheck)
             cmd = [
                 "powershell", "-NoProfile", "-Command",
-                """
+                remote_wrap(self.app, """
                 Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WER-SystemErrorReporting'; Id=1001} -MaxEvents 20 -ErrorAction SilentlyContinue |
                 ForEach-Object {
                     $props = $_.Properties
@@ -230,7 +231,7 @@ class BSODTab:
                     $p4 = if ($props.Count -ge 5) { $props[4].Value } else { '' }
                     "$($_.TimeCreated.ToString('yyyy-MM-dd HH:mm'))|$bugcheck|$p1|$p2|$p3|$p4"
                 }
-                """
+                """)
             ]
             
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
