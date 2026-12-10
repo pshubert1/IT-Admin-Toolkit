@@ -57,6 +57,9 @@ def get_choco_sections():
             ("LibreOffice", "libreoffice-fresh"),
             ("SumatraPDF", "sumatrapdf"),
             ("Office365-Apps", "office365business"),
+            ("PdfCraft", "pdfcraft"),
+            ("PhotoCraft", "photocraft"),
+            ("ArtCraft", "artcraft"),
         ]),
         
         ("🔒 Security", [

@@ -15,6 +15,10 @@
 CORE_PRODUCTIVITY = [
     ("Microsoft 365", "Microsoft.Office"),
     ("Teams", "Microsoft.Teams"),
+    ("PdfCraft", "ArtCraft.PdfCraft"),
+    ("PhotoCraft", "ArtCraft.PhotoCraft"),
+    ("ArtCraft", "ArtCraft.ArtCraft"),
+
 ]
 
 BROWSERS = [
